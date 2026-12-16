@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ app_name }} · Welcome</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/site.css') }}">
+  </head>
+  <body>
+    <main class="welcome">
+      <p class="eyebrow">Project foundation</p>
+      <h1>{{ app_name }} is ready</h1>
+      <p>The web application is running and its frontend is connected.</p>
+      <a href="/health">Check application health</a>
+    </main>
+  </body>
+</html>
