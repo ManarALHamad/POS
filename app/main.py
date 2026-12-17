@@ -12,6 +12,9 @@ from fastapi.templating import Jinja2Templates
 
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.db.session import get_engine
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 BASE_DIR = Path(__file__).resolve().parent
 logger = logging.getLogger(__name__)
@@ -58,6 +61,19 @@ def create_app() -> FastAPI:
     @application.get("/health", name="health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @application.get("/db/ready", name="database_readiness")
+    async def database_readiness():
+        try:
+            with get_engine(settings).connect() as connection:
+                connection.execute(text("SELECT 1"))
+        except (RuntimeError, SQLAlchemyError):
+            logger.warning("Database readiness check failed")
+            return JSONResponse(
+                status_code=503,
+                content={"status": "unavailable"},
+            )
+        return {"status": "ready"}
 
     return application
 
