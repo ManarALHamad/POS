@@ -1,0 +1,29 @@
+{% extends "superadmin/_layout.html" %}
+{% block title %}Applications{% endblock %}
+{% block content %}
+<h1>Business applications</h1>
+<nav class="filters" aria-label="Filter">
+  {% for s in ['pending_approval', 'approved', 'rejected', 'all'] %}
+  <a href="?status={{ s }}" class="{{ 'active' if status == s else '' }}">{{ s | replace('_', ' ') }}</a>
+  {% endfor %}
+</nav>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Submitted</th><th>Business</th><th>Applicant</th><th>First shop</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for app in applications %}
+    <tr>
+      <td>{{ app.submitted_at.strftime('%Y-%m-%d') }}</td>
+      <td>{{ app.business_name }}{% if app.registration_number %}<br><span class="muted">CR {{ app.registration_number }}</span>{% endif %}</td>
+      <td>{{ app.applicant.display_name }}<br><span class="muted">{{ app.contact_email }}</span></td>
+      <td>{{ app.shop_name }}</td>
+      <td><span class="badge status-{{ app.status }}">{{ app.status | replace('_', ' ') }}</span></td>
+      <td><a class="button small" href="/superadmin/businesses/{{ app.tenant_id }}">Review</a></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="muted">No applications.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

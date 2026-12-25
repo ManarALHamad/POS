@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ receipt.receipt_number }}{% endblock %}
+{% block nav %}{% endblock %}
+{% block content %}
+<article class="card narrow receipt">
+  <header>
+    <h1>{{ receipt.shop.name }}</h1>
+    <p class="muted">{{ receipt.business.name }}{% if receipt.shop.address %} · {{ receipt.shop.address }}{% endif %}{% if receipt.shop.phone %} · {{ receipt.shop.phone }}{% endif %}</p>
+  </header>
+  <dl class="details">
+    <dt>Receipt</dt><dd>{{ receipt.receipt_number }}</dd>
+    <dt>Order</dt><dd>{{ receipt.order.order_number }}</dd>
+    <dt>Issued</dt><dd>{{ receipt.issued_at[:16] | replace('T', ' ') }} UTC</dd>
+    {% if receipt.order.customer_name %}<dt>Customer</dt><dd>{{ receipt.order.customer_name }}</dd>{% endif %}
+  </dl>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead>
+      <tbody>
+        {% for item in receipt['items'] %}
+        <tr><td>{{ item.name }}</td><td>{{ item.quantity }}</td><td>{{ item.unit_price }}</td><td>{{ item.line_total }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <dl class="details totals">
+    <dt>Subtotal</dt><dd>{{ receipt.subtotal }} {{ receipt.currency }}</dd>
+    {% if receipt.tax != '0.000' %}<dt>Tax</dt><dd>{{ receipt.tax }} {{ receipt.currency }}</dd>{% endif %}
+    {% if receipt.discount != '0.000' %}<dt>Discount</dt><dd>−{{ receipt.discount }} {{ receipt.currency }}</dd>{% endif %}
+    <dt>Total</dt><dd><strong>{{ receipt.total }} {{ receipt.currency }}</strong></dd>
+    {% for p in receipt.payments %}<dt>Paid ({{ p.method }})</dt><dd>{{ p.amount }} {{ receipt.currency }}</dd>{% endfor %}
+  </dl>
+  <p class="muted">Thank you for your visit.</p>
+</article>
+{% endblock %}

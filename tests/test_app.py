@@ -6,7 +6,7 @@ from app.main import app
 
 def test_application_is_configured() -> None:
     assert app.title == get_settings().app_name
-    assert {route.path for route in app.routes} >= {"/", "/health"}
+    assert {getattr(route, "path", None) for route in app.routes} >= {"/", "/health"}
 
 
 def test_welcome_page_renders_frontend() -> None:

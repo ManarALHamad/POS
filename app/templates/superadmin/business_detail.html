@@ -1,0 +1,113 @@
+{% extends "superadmin/_layout.html" %}
+{% block title %}{{ tenant.name }}{% endblock %}
+{% block content %}
+<div class="section-head">
+  <h1>{{ tenant.name }}</h1>
+  <span class="badge status-{{ tenant.status }}">{{ tenant.status | replace('_', ' ') }}</span>
+</div>
+{% if tenant.status_reason %}<p class="muted">Status reason: {{ tenant.status_reason }}</p>{% endif %}
+
+<div class="grid">
+  <section class="card">
+    <h2>Details</h2>
+    <dl class="details">
+      <dt>Owner</dt><dd>{{ tenant.owner.display_name }} ({{ tenant.owner.email }})</dd>
+      <dt>Slug</dt><dd>{{ tenant.slug }}</dd>
+      <dt>Registration no.</dt><dd>{{ tenant.registration_number or '—' }}</dd>
+      <dt>Contact</dt><dd>{{ tenant.contact_email }} {{ tenant.contact_phone or '' }}</dd>
+      <dt>Created</dt><dd>{{ tenant.created_at.strftime('%Y-%m-%d %H:%M') }} UTC</dd>
+    </dl>
+  </section>
+
+  {% if application %}
+  <section class="card">
+    <h2>Application</h2>
+    <dl class="details">
+      <dt>Status</dt><dd><span class="badge status-{{ application.status }}">{{ application.status | replace('_', ' ') }}</span></dd>
+      <dt>First shop</dt><dd>{{ application.shop_name }}{% if application.shop_address %}, {{ application.shop_address }}{% endif %}</dd>
+      <dt>Submitted</dt><dd>{{ application.submitted_at.strftime('%Y-%m-%d %H:%M') }} UTC</dd>
+      {% if application.reviewed_at %}<dt>Reviewed</dt><dd>{{ application.reviewed_at.strftime('%Y-%m-%d %H:%M') }} by {{ application.reviewed_by.email if application.reviewed_by else '—' }}</dd>{% endif %}
+      {% if application.decision_reason %}<dt>Decision reason</dt><dd>{{ application.decision_reason }}</dd>{% endif %}
+      {% if application.admin_notes %}<dt>Admin notes</dt><dd>{{ application.admin_notes }}</dd>{% endif %}
+    </dl>
+    {% if application.status == 'pending_approval' %}
+    <form method="post" action="/superadmin/businesses/{{ tenant.id }}/approve" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Internal notes <textarea name="notes" maxlength="2000" rows="2"></textarea></label>
+      <button type="submit">Approve</button>
+    </form>
+    <form method="post" action="/superadmin/businesses/{{ tenant.id }}/reject" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Rejection reason (sent to owner) <textarea name="reason" required maxlength="2000" rows="2"></textarea></label>
+      <label>Internal notes <textarea name="notes" maxlength="2000" rows="2"></textarea></label>
+      <button type="submit" class="danger">Reject</button>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <section class="card">
+    <h2>Lifecycle</h2>
+    {% if tenant.status == 'active' %}
+    <form method="post" action="/superadmin/businesses/{{ tenant.id }}/suspend" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Suspension reason (sent to owner) <textarea name="reason" required maxlength="2000" rows="2"></textarea></label>
+      <button type="submit" class="danger">Suspend business</button>
+    </form>
+    {% elif tenant.status == 'suspended' %}
+    <form method="post" action="/superadmin/businesses/{{ tenant.id }}/reactivate" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Note <textarea name="reason" maxlength="2000" rows="2"></textarea></label>
+      <button type="submit">Reactivate business</button>
+    </form>
+    {% else %}
+    <p class="muted">No lifecycle actions available in this state.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Subscription</h2>
+    {% if subscription %}
+      <p>{{ subscription.plan.name }} · up to {{ subscription.plan.max_shops }} shop(s) ·
+        <span class="badge status-{{ subscription.status }}">{{ subscription.status }}</span></p>
+    {% else %}<p class="muted">No live subscription.</p>{% endif %}
+    <form method="post" action="/superadmin/businesses/{{ tenant.id }}/plan" class="row">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <select name="plan_id" aria-label="Plan">
+        {% for plan in plans %}<option value="{{ plan.id }}" {{ 'selected' if subscription and subscription.plan_id == plan.id else '' }}>{{ plan.name }} ({{ plan.max_shops }} shops)</option>{% endfor %}
+      </select>
+      <button type="submit" class="secondary">Change plan</button>
+    </form>
+    {% if subscription %}
+    <form method="post" action="/superadmin/businesses/{{ tenant.id }}/subscription-status" class="row">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <select name="status" aria-label="Subscription status">
+        {% for s in ['trialing', 'active', 'past_due', 'suspended', 'cancelled'] %}<option value="{{ s }}" {{ 'selected' if subscription.status == s else '' }}>{{ s }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="secondary">Set status</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+
+<section class="section">
+  <h2>Shops</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Name</th><th>Code</th><th>Status</th></tr></thead>
+    <tbody>{% for shop in tenant.shops %}<tr><td>{{ shop.name }}</td><td>{{ shop.code }}</td><td><span class="badge status-{{ shop.status }}">{{ shop.status }}</span></td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<section class="section">
+  <h2>Members</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>User</th><th>Role</th><th>Status</th></tr></thead>
+    <tbody>{% for m in members %}<tr><td>{{ m.user.display_name }} ({{ m.user.email }})</td><td>{{ m.role }}</td><td>{{ m.status }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<section class="section">
+  <h2>Audit history</h2>
+  {% include "superadmin/_audit_table.html" with context %}
+</section>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "superadmin/_layout.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<h1>Platform audit log</h1>
+<form method="get" class="filters">
+  <input name="action" value="{{ action }}" placeholder="Action, e.g. business.approved" maxlength="80" aria-label="Action">
+  <button type="submit" class="secondary">Filter</button>
+</form>
+{% include "superadmin/_audit_table.html" with context %}
+<nav class="pager">
+  {% if page > 1 %}<a href="?page={{ page - 1 }}&action={{ action }}">Newer</a>{% endif %}
+  {% if has_next %}<a href="?page={{ page + 1 }}&action={{ action }}">Older</a>{% endif %}
+</nav>
+{% endblock %}

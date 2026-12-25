@@ -1,0 +1,33 @@
+{% extends "superadmin/_layout.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<h1>Users</h1>
+<form method="get" class="filters">
+  <input name="q" value="{{ q }}" placeholder="Search email or name" maxlength="100" aria-label="Search">
+  <button type="submit" class="secondary">Search</button>
+</form>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>User</th><th>Verified</th><th>Businesses</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td>{{ u.display_name }}<br><span class="muted">{{ u.email or '—' }}</span>{% if u.id in admin_ids %} <span class="badge admin-badge">superadmin</span>{% endif %}</td>
+      <td>{{ 'yes' if u.email_verified_at else 'no' }}</td>
+      <td>{% for m in u.memberships %}{{ m.tenant.name }} ({{ m.role }}){% if not loop.last %}, {% endif %}{% endfor %}</td>
+      <td>{{ 'active' if u.is_active else 'deactivated' }}</td>
+      <td>
+        {% if u.id != principal.user.id %}
+        <form method="post" action="/superadmin/users/{{ u.id }}/{{ 'deactivate' if u.is_active else 'activate' }}" class="row">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input name="reason" maxlength="2000" placeholder="Reason" aria-label="Reason">
+          <button type="submit" class="small {{ 'danger' if u.is_active else 'secondary' }}">{{ 'Deactivate' if u.is_active else 'Activate' }}</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}<tr><td colspan="5" class="muted">No users.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

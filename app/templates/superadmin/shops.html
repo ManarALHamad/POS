@@ -1,0 +1,30 @@
+{% extends "superadmin/_layout.html" %}
+{% block title %}Shops{% endblock %}
+{% block content %}
+<h1>Shops</h1>
+<nav class="filters" aria-label="Filter">
+  {% for s in ['all', 'pending', 'active', 'inactive', 'suspended'] %}<a href="?status={{ s }}" class="{{ 'active' if status == s else '' }}">{{ s }}</a>{% endfor %}
+</nav>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Shop</th><th>Business</th><th>Status</th><th>Change status</th></tr></thead>
+  <tbody>
+  {% for shop in shops %}
+    <tr>
+      <td>{{ shop.name }} <span class="muted">{{ shop.code }}</span></td>
+      <td><a href="/superadmin/businesses/{{ shop.tenant_id }}">{{ shop.tenant.name }}</a></td>
+      <td><span class="badge status-{{ shop.status }}">{{ shop.status }}</span></td>
+      <td>
+        <form method="post" action="/superadmin/shops/{{ shop.id }}/status" class="row">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <select name="status" aria-label="New status">{% for s in ['active', 'inactive', 'suspended'] %}<option value="{{ s }}" {{ 'selected' if shop.status == s else '' }}>{{ s }}</option>{% endfor %}</select>
+          <input name="reason" maxlength="2000" placeholder="Reason" aria-label="Reason">
+          <button type="submit" class="secondary small">Save</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}<tr><td colspan="4" class="muted">No shops.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

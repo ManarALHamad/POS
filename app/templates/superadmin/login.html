@@ -1,0 +1,13 @@
+{% extends "superadmin/_layout.html" %}
+{% block title %}Platform sign in{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Platform administration</h1>
+  <form method="post" action="/superadmin/login" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Email <input type="email" name="email" required maxlength="254" autocomplete="username"></label>
+    <label>Password <input type="password" name="password" required maxlength="128" autocomplete="current-password"></label>
+    <button type="submit">Sign in</button>
+  </form>
+</section>
+{% endblock %}

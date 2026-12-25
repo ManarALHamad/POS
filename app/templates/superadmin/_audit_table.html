@@ -1,0 +1,19 @@
+{% set rows = recent if recent is defined else (logs if logs is defined else audit) %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>When (UTC)</th><th>Action</th><th>Target</th><th>Actor</th><th>Reason</th></tr></thead>
+  <tbody>
+  {% for log in rows %}
+    <tr>
+      <td>{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+      <td><code>{{ log.action }}</code></td>
+      <td>{{ log.target_type }}{% if log.tenant_id %} · <a href="/superadmin/businesses/{{ log.tenant_id }}">business</a>{% endif %}</td>
+      <td>{{ log.actor.email if log.actor else 'system' }}</td>
+      <td>{{ log.reason or '' }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">No entries.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
