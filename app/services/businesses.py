@@ -11,12 +11,14 @@ import unicodedata
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.db.money import quantize_money
 from app.db.models import (
     BusinessApplication,
     Shop,
@@ -451,8 +453,42 @@ def set_plan_limits(
     return plan
 
 
+def set_plan_price(
+    db: Session, *, plan_id: uuid.UUID, monthly_price: Decimal, admin: User,
+    ip_address: str | None = None,
+) -> SubscriptionPlan:
+    plan = db.get(SubscriptionPlan, plan_id)
+    if plan is None:
+        raise BusinessError("Plan not found.")
+    price = _validated_plan_price(monthly_price)
+    previous = plan.monthly_price
+    plan.monthly_price = price
+    record_platform_action(
+        db, actor_id=admin.id, action="plan.price_changed", target_type="subscription_plan",
+        target_id=plan.id,
+        details={"from": format(previous, ".3f"), "to": format(price, ".3f"), "currency": plan.currency},
+        ip_address=ip_address,
+    )
+    return plan
+
+
+def _validated_plan_price(value: Decimal) -> Decimal:
+    try:
+        price = quantize_money(value)
+    except (TypeError, ValueError) as exc:
+        raise BusinessError("Monthly price must be a valid nonnegative BHD amount.") from exc
+    if price < 0:
+        raise BusinessError("Monthly price cannot be negative.")
+    if price != value:
+        raise BusinessError("Monthly price supports up to three decimal places.")
+    if price > Decimal("999999999.999"):
+        raise BusinessError("Monthly price is too large.")
+    return price
+
+
 def create_plan(
     db: Session, *, code: str, name: str, max_shops: int, max_staff: int | None, admin: User,
+    monthly_price: Decimal = Decimal("0.000"),
     ip_address: str | None = None,
 ) -> SubscriptionPlan:
     code_clean = (_clean(code, field="Plan code", max_length=40, required=True) or "").lower()
@@ -462,17 +498,26 @@ def create_plan(
         raise BusinessError("A plan with this code already exists.")
     if max_shops < 1 or (max_staff is not None and max_staff < 1):
         raise BusinessError("Limits must be at least 1.")
+    monthly_price = _validated_plan_price(monthly_price)
     plan = SubscriptionPlan(
         code=code_clean,
         name=_clean(name, field="Plan name", max_length=120, required=True),
         max_shops=max_shops,
         max_staff=max_staff,
+        monthly_price=monthly_price,
     )
     db.add(plan)
     db.flush()
     record_platform_action(
         db, actor_id=admin.id, action="plan.created", target_type="subscription_plan", target_id=plan.id,
-        details={"code": plan.code, "max_shops": max_shops, "max_staff": max_staff}, ip_address=ip_address,
+        details={
+            "code": plan.code,
+            "max_shops": max_shops,
+            "max_staff": max_staff,
+            "monthly_price": format(monthly_price, ".3f"),
+            "currency": plan.currency,
+        },
+        ip_address=ip_address,
     )
     return plan
 

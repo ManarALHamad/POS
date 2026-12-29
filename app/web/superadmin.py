@@ -364,11 +364,32 @@ def create_plan(
     code: Annotated[str, Form(max_length=40)],
     name: Annotated[str, Form(max_length=120)],
     max_shops: Annotated[int, Form(ge=1, le=10000)],
+    monthly_price: Annotated[Decimal, Form(ge=Decimal("0"), le=Decimal("999999999.999"))] = Decimal("0.000"),
     max_staff: Annotated[int | None, Form(ge=1, le=100000)] = None,
 ) -> Response:
     try:
         businesses.create_plan(
-            db, code=code, name=name, max_shops=max_shops, max_staff=max_staff, admin=admin.user,
+            db, code=code, name=name, max_shops=max_shops, max_staff=max_staff,
+            monthly_price=monthly_price, admin=admin.user,
+            ip_address=client_ip(request),
+        )
+    except businesses.BusinessError as exc:
+        db.rollback()
+        raise HTTPException(400, str(exc)) from exc
+    return redirect("/superadmin/plans?notice=updated")
+
+
+@router.post("/plans/{plan_id}/price")
+def plan_price(
+    request: Request,
+    plan_id: uuid.UUID,
+    admin: Superadmin,
+    db: DbSession,
+    monthly_price: Annotated[Decimal, Form(ge=Decimal("0"), le=Decimal("999999999.999"))],
+) -> Response:
+    try:
+        businesses.set_plan_price(
+            db, plan_id=plan_id, monthly_price=monthly_price, admin=admin.user,
             ip_address=client_ip(request),
         )
     except businesses.BusinessError as exc:

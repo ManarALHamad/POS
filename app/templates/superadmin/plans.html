@@ -4,12 +4,22 @@
 <h1>Subscription plans</h1>
 <div class="table-wrap">
 <table>
-  <thead><tr><th>Plan</th><th>Code</th><th>Limits</th></tr></thead>
+  <thead><tr><th>Plan</th><th>Code</th><th>Monthly price</th><th>Limits</th></tr></thead>
   <tbody>
   {% for plan in plans %}
     <tr>
       <td>{{ plan.name }}</td>
       <td><code>{{ plan.code }}</code></td>
+      <td>
+        <strong>{{ plan.monthly_price }} {{ plan.currency }}</strong>
+        <form method="post" action="/superadmin/plans/{{ plan.id }}/price" class="row">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label>Price
+            <input type="number" name="monthly_price" min="0" max="999999999.999" step="0.001" value="{{ plan.monthly_price }}" required aria-label="Monthly price for {{ plan.name }} in {{ plan.currency }}">
+          </label>
+          <button type="submit" class="secondary small">Save price</button>
+        </form>
+      </td>
       <td>
         <form method="post" action="/superadmin/plans/{{ plan.id }}/limits" class="row">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -31,6 +41,7 @@
     <label>Name <input name="name" required maxlength="120"></label>
     <label>Max shops <input type="number" name="max_shops" min="1" value="1" required></label>
     <label>Max staff <input type="number" name="max_staff" min="1" placeholder="unlimited"></label>
+    <label>Monthly price (BHD) <input type="number" name="monthly_price" min="0" max="999999999.999" step="0.001" value="0.000" required></label>
     <button type="submit">Create plan</button>
   </form>
 </section>

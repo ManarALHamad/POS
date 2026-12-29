@@ -2,18 +2,89 @@
 {% block body_class %}admin{% endblock %}
 {% block brand_href %}/superadmin{% endblock %}
 {% block brand_suffix %} <span class="badge admin-badge">Platform admin</span>{% endblock %}
-{% block nav %}
+{% block nav %}{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', path='/css/superadmin.css') }}">
+{% endblock %}
+
+{% block page_shell %}
   {% if principal %}
-  <a href="/superadmin">Overview</a>
-  <a href="/superadmin/applications">Applications</a>
-  <a href="/superadmin/businesses">Businesses</a>
-  <a href="/superadmin/shops">Shops</a>
-  <a href="/superadmin/users">Users</a>
-  <a href="/superadmin/plans">Plans</a>
-  <a href="/superadmin/audit-logs">Audit log</a>
-  <form method="post" action="/superadmin/logout" class="inline">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <button type="submit" class="link">Sign out</button>
-  </form>
+  <div class="admin-shell">
+    <aside class="admin-sidebar" id="admin-sidebar" aria-label="Platform administration">
+      <a class="admin-brand" href="/superadmin" aria-label="{{ app_name }} platform overview">
+        <span class="admin-brand-mark" aria-hidden="true">P</span>
+        <span class="admin-brand-copy">
+          <strong>{{ app_name }}</strong>
+          <span>Platform console</span>
+        </span>
+      </a>
+
+      <div class="admin-nav-label">Workspace</div>
+      <nav class="admin-nav" aria-label="Platform administration">
+        {% set nav_items = [
+          ('/superadmin', 'Overview', '◫'),
+          ('/superadmin/applications', 'Applications', '◷'),
+          ('/superadmin/businesses', 'Businesses', '▤'),
+          ('/superadmin/shops', 'Shops', '⌂'),
+          ('/superadmin/users', 'Users', '♙'),
+          ('/superadmin/plans', 'Plans', '◇'),
+          ('/superadmin/audit-logs', 'Audit log', '≡')
+        ] %}
+        {% for path, label, icon in nav_items %}
+          {% set active = request.url.path == path or (path != '/superadmin' and request.url.path.startswith(path ~ '/')) %}
+          <a class="admin-nav-link{% if active %} active{% endif %}" href="{{ path }}"{% if active %} aria-current="page"{% endif %}>
+            <span class="admin-nav-icon" aria-hidden="true">{{ icon }}</span>
+            <span>{{ label }}</span>
+          </a>
+        {% endfor %}
+      </nav>
+
+      <div class="admin-sidebar-footer">
+        <div class="admin-identity">
+          <span class="admin-avatar" aria-hidden="true">{{ principal.user.display_name[:1] | upper }}</span>
+          <span class="admin-identity-copy">
+            <strong>{{ principal.user.display_name }}</strong>
+            <span>Superadmin</span>
+          </span>
+        </div>
+        <form method="post" action="/superadmin/logout">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="admin-signout">
+            <span aria-hidden="true">↗</span> Sign out
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <button class="admin-sidebar-backdrop" type="button" aria-label="Close navigation" tabindex="-1"></button>
+
+    <div class="admin-workspace">
+      <header class="admin-topbar">
+        <button class="admin-menu-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="false">
+          <span class="admin-menu-icon" aria-hidden="true">☰</span>
+          <span class="sr-only">Open navigation</span>
+        </button>
+        <div class="admin-topbar-copy">
+          <span class="admin-topbar-eyebrow">Platform administration</span>
+          <span class="admin-topbar-name">Control center</span>
+        </div>
+        <span class="admin-topbar-user">{{ principal.user.display_name }}</span>
+      </header>
+
+      <main class="container admin-container">
+        {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+        {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {% if principal %}
+  <script src="{{ url_for('static', path='/js/superadmin.js') }}" defer></script>
   {% endif %}
 {% endblock %}

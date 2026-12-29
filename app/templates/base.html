@@ -6,8 +6,10 @@
     {% if csrf_token %}<meta name="csrf-token" content="{{ csrf_token }}">{% endif %}
     <title>{% block title %}{{ app_name }}{% endblock %} · {{ app_name }}</title>
     <link rel="stylesheet" href="{{ url_for('static', path='/css/site.css') }}">
+    {% block styles %}{% endblock %}
   </head>
   <body class="{% block body_class %}{% endblock %}">
+    {% block page_shell %}
     <header class="topbar">
       <a class="brand" href="{% block brand_href %}/{% endblock %}">{{ app_name }}{% block brand_suffix %}{% endblock %}</a>
       <nav class="topnav" aria-label="Main">
@@ -30,6 +32,7 @@
       {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
       {% block content %}{% endblock %}
     </main>
+    {% endblock %}
     {% block scripts %}{% endblock %}
   </body>
 </html>
